@@ -1,8 +1,17 @@
 import json
+import os
 from pathlib import Path
 from typing import Any
 
 import pytest
+
+
+@pytest.fixture(autouse=True)
+def isolate_openai_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep developer credentials out of tests, including local DB regressions."""
+    for name in tuple(os.environ):
+        if name.startswith("OPENAI_"):
+            monkeypatch.delenv(name)
 
 
 @pytest.fixture(scope="session")

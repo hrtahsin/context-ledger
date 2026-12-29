@@ -2,28 +2,29 @@
 
 [![CI](https://github.com/hrtahsin/context-ledger/actions/workflows/ci.yml/badge.svg)](https://github.com/hrtahsin/context-ledger/actions/workflows/ci.yml)
 
-**Search internal policies in plain English and trace each result to its source.**
+**Search internal policies in plain English and get answers with passage citations.**
 
 ## Overview
 
-ContextLedger is a local semantic search API for policies and procedures. A single
-question can touch several parts of a document. For example, buying a laptop
-from a new supplier may involve spending limits, vendor approval, and asset
-registration. ContextLedger finds the relevant passages and returns the full
-text, filename, page, and section heading for each match.
+ContextLedger is a retrieval-augmented generation (RAG) API for policies and
+procedures. A single question can touch several parts of a document. For
+example, buying a laptop from a new supplier may involve spending limits,
+vendor approval, and asset registration. ContextLedger finds the relevant
+passages and returns the full text, filename, page, and section heading for
+each match.
 
-FastAPI serves the search endpoint. A local BGE model converts questions into
-vectors, and PostgreSQL with pgvector ranks the indexed sections by cosine
-similarity.
+FastAPI serves two endpoints. Both use a local BGE model to convert questions
+into vectors and PostgreSQL with pgvector to rank sections by cosine similarity.
+Search runs locally. The optional answer endpoint uses the OpenAI Responses API
+to generate an answer from the retrieved passages.
 
 ## Development status
 
-**v0.1.0 · Retrieval available, answer generation in development**
+**v0.1.0 · Local search and optional OpenAI answers**
 
-The search API returns ranked passages. The next phase adds retrieval-augmented
-generation (RAG) with citations. The request and response formats for
-`POST /api/v1/answer` are in place and tested with a mock provider. The default
-app returns HTTP 503 for valid answer requests until a provider is configured.
+The API checks that each citation identifies a passage retrieved for the
+current question. Review the cited text before acting on an answer. Evaluating
+whether each passage supports the corresponding claim is the next milestone.
 
 ## Quickstart
 
@@ -41,6 +42,10 @@ cp -n .env.example .env
 
 Set `POSTGRES_PASSWORD` in `.env` before starting PostgreSQL. The other
 [example settings](.env.example) work locally if port 5432 is available.
+
+For answer generation, set `OPENAI_API_KEY` in the local `.env` file and restart
+the API after changes. Keep the key out of source control. Leave it blank for
+local search only. Without a key, valid answer requests return HTTP 503.
 
 ### 2. Start PostgreSQL and index the sample policy
 
@@ -91,11 +96,41 @@ from 1 to 20 (default 5). The response contains the query, the requested
 limit, and an ordered `hits` array. Each hit includes a similarity score and
 a `(document_id, chunk_number)` pair that identifies the source passage.
 
+## Answer example
+
+`POST /api/v1/answer` accepts the same `query` and `k` as search. When retrieval
+finds passages, this endpoint sends the question, passage text, headings and
+document and chunk IDs to OpenAI. Requests can incur API charges. The client
+sets `store=false`. Review [OpenAI data controls](https://developers.openai.com/api/docs/guides/your-data)
+before using confidential documents.
+
+```bash
+curl -sS http://127.0.0.1:8000/api/v1/answer \
+  -H 'Content-Type: application/json' \
+  -d '{"query":"Who can approve a purchase of $15000?","k":1}'
+```
+
+An `answered` response includes an answer and citations with the source filename,
+page, section, document ID and chunk number. An `insufficient_evidence` response
+explains what is missing and has an empty citation list. An empty search result
+skips the OpenAI request entirely.
+
+| Setting | Default | Purpose |
+| --- | --- | --- |
+| `OPENAI_MODEL` | `gpt-6-luna` | Responses model supporting Structured Outputs and low reasoning effort |
+| `OPENAI_TIMEOUT_SECONDS` | `30` | Timeout per network operation, greater than 0 and up to 120 seconds |
+| `OPENAI_MAX_OUTPUT_TOKENS` | `1024` | Output budget of 16 to 4096 tokens, including reasoning tokens |
+| `OPENAI_MAX_RETRIES` | `0` | Up to 2 automatic retries for transient failures |
+
+The provider logs token counts at INFO level. Invalid requests return HTTP 422.
+Unusable model output or an unknown citation returns HTTP 502. Database and
+provider availability errors return HTTP 503.
+
 ## Tests
 
-Run the offline suite, including the [answer API](tests/test_answer_api.py)
-and [service](tests/test_answers.py) tests, without PostgreSQL, model weights,
-or external API keys.
+Run the offline suite without PostgreSQL, model weights or API credentials.
+The [provider tests](tests/test_openai_provider.py) use the OpenAI SDK with
+an in-memory HTTP transport. No test sends a request to OpenAI.
 
 ```bash
 uv run --locked pytest -q
@@ -111,7 +146,7 @@ CONTEXTLEDGER_LIVE=1 HF_HUB_OFFLINE=1 \
 
 ## Roadmap
 
-- [ ] Generate answers with passage citations and flag questions with insufficient evidence.
+- [ ] Check claim support and evaluate when to abstain on partial or unrelated evidence.
 - [ ] Evaluate retrieval accuracy, answer quality, and citation support across more policies.
 - [ ] Support document uploads, updates, and version history across multiple policies.
 - [ ] Combine keyword and vector search and evaluate reranking.

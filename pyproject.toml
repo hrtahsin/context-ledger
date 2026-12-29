@@ -1,7 +1,7 @@
 [project]
 name = "contextledger"
 version = "0.1.0"
-description = "Local semantic search over document sections with FastAPI and pgvector"
+description = "Local semantic search and optional cited answers over document sections"
 readme = "README.md"
 authors = [
     { name = "hrtahsin" }
@@ -10,6 +10,7 @@ requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115",
     "numpy>=2.5.5",
+    "openai>=3.76.1",
     "pgvector>=0.5.1",
     "psycopg[binary]>=3.3.10",
     "pydantic>=2.7,<3",

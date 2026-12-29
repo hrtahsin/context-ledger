@@ -45,8 +45,11 @@ def client(encoder: Mock, index: Mock, provider: Mock) -> Iterator[TestClient]:
 
 
 def test_answer_and_search_share_one_encoder_and_keep_separate_contracts(
-    encoder: Mock, index: Mock, provider: Mock
+    encoder: Mock, index: Mock, provider: Mock, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    # An explicitly injected provider must bypass even invalid environment settings.
+    monkeypatch.setenv("OPENAI_API_KEY", "unused")
+    monkeypatch.setenv("OPENAI_TIMEOUT_SECONDS", "invalid")
     load = Mock(return_value=encoder)
     provider.generate.return_value = GeneratedAnswer(
         status="answered",
@@ -80,14 +83,22 @@ def test_answer_and_search_share_one_encoder_and_keep_separate_contracts(
     provider.generate.assert_called_once_with(query="Who approves?", evidence=(HIT,))
 
 
-def test_default_app_does_not_supply_mock_answers(encoder: Mock, index: Mock) -> None:
+@pytest.mark.parametrize("key", [None, "  "])
+def test_unconfigured_app_keeps_search_available(
+    encoder: Mock, index: Mock, key: str | None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    if key is not None:
+        monkeypatch.setenv("OPENAI_API_KEY", key)
     app = create_app(load_encoder=lambda: encoder, repository=index)
     with TestClient(app) as client:
         response = client.post(URL, json={"query": "Who approves?"})
+        encoder.embed_query.assert_not_called()
+        index.search.assert_not_called()
+        assert (
+            client.post("/api/v1/search", json={"query": "Question"}).status_code == 200
+        )
     assert response.status_code == 503
     assert response.json() == {"detail": "Answer generation is not configured."}
-    encoder.embed_query.assert_not_called()
-    index.search.assert_not_called()
 
 
 def test_answer_contract_is_documented_without_exposing_provider_models(
