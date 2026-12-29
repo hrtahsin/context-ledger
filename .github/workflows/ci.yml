@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Python 3.12 checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CONTEXTLEDGER_LIVE: "0"
+      HF_HUB_OFFLINE: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.14.0"
+          enable-cache: true
+
+      - name: Check lockfile and install offline test dependencies
+        shell: bash
+        run: |
+          uv lock --check
+          uv venv
+          # The test doubles never run inference. Skip PyTorch and its CUDA dependencies.
+          uv export --locked --prune torch | uv pip sync -
+
+      - name: Lint and check formatting
+        run: |
+          uv run --no-sync ruff check src tests
+          uv run --no-sync ruff format --check src tests
+
+      - name: Check types
+        run: uv run --no-sync ty check src tests
+
+      - name: Run offline tests and retrieval regressions
+        run: uv run --no-sync pytest -q --cov=contextledger --cov-report=term-missing
+
+      - name: Build source distribution and wheel
+        run: uv build
+
+      - name: Audit the full locked dependency set
+        run: |
+          uv export --locked --no-emit-project --quiet -o "$RUNNER_TEMP/requirements.txt"
+          uv run --no-sync pip-audit --disable-pip --strict -r "$RUNNER_TEMP/requirements.txt"

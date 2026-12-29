@@ -1,0 +1,56 @@
+[
+  {
+    "source": "ContextLedger_Procurement_Policy.pdf",
+    "page": 1,
+    "heading": "1.1 Calculating the order value",
+    "content": "Use the total cost in Canadian dollars, including shipping and installation, before sales tax. Add the cost of all items that serve the same business need. For a fixed-term contract, count every payment over the full term. Never split one order into smaller requests to stay under an approval limit."
+  },
+  {
+    "source": "ContextLedger_Procurement_Policy.pdf",
+    "page": 1,
+    "heading": "1.2 Who can approve a purchase",
+    "content": "A department manager may approve purchases of up to and including $10,000. A department director must approve purchases above $10,000 and up to and including $20,000. The Chief Financial Officer (CFO) must approve purchases above $20,000. Apply the single approval level that corresponds to the order value."
+  },
+  {
+    "source": "ContextLedger_Procurement_Policy.pdf",
+    "page": 1,
+    "heading": "1.3 Recording the decision",
+    "content": "The requester must attach a written quote, a cost centre and a business justification to the purchase request. The approver records the decision in the purchasing system before the buyer issues a purchase order. A requester may never approve their own purchase. Escalate such requests to Finance for reassignment."
+  },
+  {
+    "source": "ContextLedger_Procurement_Policy.pdf",
+    "page": 2,
+    "heading": "2.1 Checking the supplier register",
+    "content": "Look up the supplier by its registered legal name in the vendor register before placing an order. Only suppliers marked Active may receive new purchase orders. A purchase from a supplier marked Pending or Suspended must wait for written clearance from Procurement, even if Finance has approved the amount."
+  },
+  {
+    "source": "ContextLedger_Procurement_Policy.pdf",
+    "page": 2,
+    "heading": "2.2 Onboarding a new vendor",
+    "content": "If a supplier is missing from the register, submit form VEN-04 to Procurement with the legal business name, registration number and a contact for payment verification. Procurement checks the details and records the decision within five business days of receiving a complete application. The buyer may request a quote during this review."
+  },
+  {
+    "source": "ContextLedger_Procurement_Policy.pdf",
+    "page": 2,
+    "heading": "2.3 Separating the two approvals",
+    "content": "Spending approval covers the value of a purchase. Vendor clearance covers the eligibility of the supplier. Both conditions must be met before a purchase order can be issued. A director or CFO may approve a budget while the vendor review is pending, but that decision cannot override the vendor status."
+  },
+  {
+    "source": "ContextLedger_Procurement_Policy.pdf",
+    "page": 3,
+    "heading": "3.1 Which items need an asset tag",
+    "content": "Register each individual piece of equipment with a unit price above $5,000 before sales tax. An item priced at exactly $5,000 is outside this rule. Apply the limit separately to each unit, even when several units appear on the same purchase order. All laptops must be registered regardless of unit price."
+  },
+  {
+    "source": "ContextLedger_Procurement_Policy.pdf",
+    "page": 3,
+    "heading": "3.2 Registration deadline and owner",
+    "content": "The employee who receives the equipment must send the serial number, purchase order number, location and assigned custodian to Asset Management within three business days of delivery. Asset Management issues a unique asset tag and adds the item to the equipment register."
+  },
+  {
+    "source": "ContextLedger_Procurement_Policy.pdf",
+    "page": 3,
+    "heading": "3.3 Correcting a missing serial number",
+    "content": "When a serial number is missing or unreadable, the receiving employee must attach a photograph and the supplier invoice to the registration request. The same three-business-day deadline applies. Asset Management assigns a temporary identifier while it verifies the item with the supplier."
+  }
+]

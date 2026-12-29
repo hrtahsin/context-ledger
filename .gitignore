@@ -1,0 +1,34 @@
+# Local settings and credentials
+.env
+.env.*
+!/.env.example
+.envrc
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Python, tests and packaging
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+dist/
+build/
+*.egg-info/
+
+# Local tooling and engineering notes
+.DS_Store
+/.github/modernize/.runtime/
+*.md
+!/README.md
+
+# Keep raw documents local. Include the extracted sample used by the tests.
+/data/raw/*
+/data/processed/*
+!/data/processed/procurement_chunks.json
