@@ -18,12 +18,12 @@ similarity.
 
 ## Development status
 
-**v0.1.0 · Retrieval API**
+**v0.1.0 · Retrieval available, answer generation in development**
 
-ContextLedger is building toward retrieval-augmented generation (RAG). The
-current API returns ranked passages and includes regression tests for a
-fictional procurement policy. The next milestone is to generate answers
-grounded in those passages, with citations for each claim.
+The search API returns ranked passages. The next phase adds retrieval-augmented
+generation (RAG) with citations. The request and response formats for
+`POST /api/v1/answer` are in place and tested with a mock provider. The default
+app returns HTTP 503 for valid answer requests until a provider is configured.
 
 ## Quickstart
 
@@ -93,7 +93,9 @@ a `(document_id, chunk_number)` pair that identifies the source passage.
 
 ## Tests
 
-Run the offline suite without PostgreSQL or model weights.
+Run the offline suite, including the [answer API](tests/test_answer_api.py)
+and [service](tests/test_answers.py) tests, without PostgreSQL, model weights,
+or external API keys.
 
 ```bash
 uv run --locked pytest -q

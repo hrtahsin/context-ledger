@@ -1,60 +1,84 @@
-"""Step 6A local search API."""
+"""Local search and answer API."""
 
 from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
+from typing import TypedDict
 
 from fastapi import FastAPI, HTTPException, Request
-from pydantic import BaseModel, ConfigDict, Field
+from fastapi.responses import JSONResponse
 
+from .answers import AnswerService
 from .config import DatabaseSettings
+from .contracts import AnswerRequest, AnswerResponse, SearchRequest, SearchResponse
 from .embeddings import EmbeddingService
+from .llm import GenerationUnavailable, InvalidGeneration, LLMProvider
 from .repository import PostgresVectorRepository
 from .search import (
     QueryEncoder,
     RepositoryUnavailable,
-    SearchHit,
     SearchService,
     VectorRepository,
 )
 
 
-class SearchRequest(BaseModel):
-    model_config = ConfigDict(str_strip_whitespace=True)
-
-    query: str = Field(min_length=1)
-    k: int = Field(default=5, strict=True, ge=1, le=20)
-
-
-class SearchResponse(BaseModel):
-    query: str
-    k: int
-    hits: list[SearchHit]
+class AppState(TypedDict):
+    search_service: SearchService
+    answer_service: AnswerService | None
 
 
 def create_app(
     *,
     load_encoder: Callable[[], QueryEncoder] = EmbeddingService.load,
     repository: VectorRepository | None = None,
+    llm_provider: LLMProvider | None = None,
 ) -> FastAPI:
     @asynccontextmanager
-    async def lifespan(_: FastAPI) -> AsyncGenerator[dict[str, SearchService], None]:
+    async def lifespan(_: FastAPI) -> AsyncGenerator[AppState, None]:
         index = repository
         if index is None:
             index = PostgresVectorRepository(DatabaseSettings.from_env())
-        yield {"search_service": SearchService(load_encoder(), index)}
+        retrieval = SearchService(load_encoder(), index)
+        yield {
+            "search_service": retrieval,
+            "answer_service": (
+                AnswerService(retrieval, llm_provider)
+                if llm_provider is not None
+                else None
+            ),
+        }
 
     app = FastAPI(title="ContextLedger", lifespan=lifespan)
+
+    @app.exception_handler(RepositoryUnavailable)
+    async def index_unavailable(_: Request, exc: RepositoryUnavailable) -> JSONResponse:
+        return JSONResponse(
+            status_code=503, content={"detail": "Search index unavailable."}
+        )
 
     @app.post("/api/v1/search")
     def search(body: SearchRequest, request: Request) -> SearchResponse:
         service: SearchService = request.state.search_service
-        try:
-            hits = service.search(body.query, body.k)
-        except RepositoryUnavailable:
-            raise HTTPException(
-                status_code=503, detail="Search index unavailable."
-            ) from None
+        hits = service.search(body.query, body.k)
         return SearchResponse(query=body.query, k=body.k, hits=hits)
+
+    @app.post(
+        "/api/v1/answer",
+        responses={
+            502: {"description": "Invalid generated answer"},
+            503: {"description": "Search or answer generation unavailable"},
+        },
+    )
+    def answer(body: AnswerRequest, request: Request) -> AnswerResponse:
+        """Answer from retrieved passages. Requires an injected generation provider."""
+        service: AnswerService | None = request.state.answer_service
+        if service is None:
+            raise HTTPException(503, "Answer generation is not configured.")
+        try:
+            return service.answer(body.query, body.k)
+        except GenerationUnavailable:
+            raise HTTPException(503, "Answer generation unavailable.") from None
+        except InvalidGeneration:
+            raise HTTPException(502, "Invalid answer from provider.") from None
 
     return app
 
