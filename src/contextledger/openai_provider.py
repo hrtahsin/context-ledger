@@ -12,6 +12,7 @@ from pydantic import ValidationError
 
 from .config import OpenAISettings
 from .contracts import GeneratedAnswer
+from .grounding import GroundedDraft
 from .llm import GenerationUnavailable, InvalidGeneration
 from .prompts import ANSWER_INSTRUCTIONS, answer_input
 from .search import SearchHit
@@ -34,7 +35,7 @@ class OpenAIProvider:
                 model=self.model,
                 instructions=ANSWER_INSTRUCTIONS,
                 input=payload,
-                text_format=GeneratedAnswer,
+                text_format=GroundedDraft,
                 reasoning={"effort": "low"},
                 max_output_tokens=self.max_output_tokens,
                 store=False,
@@ -62,7 +63,7 @@ class OpenAIProvider:
         draft = response.output_parsed
         if response.status != "completed" or draft is None:
             raise InvalidGeneration
-        return draft
+        return draft.verify(evidence)
 
 
 @contextmanager

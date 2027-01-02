@@ -22,9 +22,10 @@ to generate an answer from the retrieved passages.
 
 **v0.1.0 · Local search and optional OpenAI answers**
 
-The API checks that each citation identifies a passage retrieved for the
-current question. Review the cited text before acting on an answer. Evaluating
-whether each passage supports the corresponding claim is the next milestone.
+The OpenAI provider checks that each cited excerpt occurs verbatim in the
+passage identified by its document and chunk IDs. The API resolves the page,
+section and filename locally. Review the wording before acting on an answer.
+An exact excerpt can still be misinterpreted.
 
 ## Quickstart
 
@@ -123,8 +124,39 @@ skips the OpenAI request entirely.
 | `OPENAI_MAX_RETRIES` | `0` | Up to 2 automatic retries for transient failures |
 
 The provider logs token counts at INFO level. Invalid requests return HTTP 422.
-Unusable model output or an unknown citation returns HTTP 502. Database and
-provider availability errors return HTTP 503.
+Unusable output, a mismatched excerpt or an unknown or duplicate citation
+returns HTTP 502. Database and provider availability errors return HTTP 503.
+
+## Live grounding demonstration
+
+The [recorded results](experiments/results/grounded_answers.json) contain two
+passes over seven cases from one fictional policy. All 14 requests returned the
+expected status. The 10 answers cited all required sections and the four
+abstentions returned no citations. These examples also informed prompt design.
+
+The same laptop question illustrates how evidence changes the answer.
+
+| Passages | Evidence | Observed response |
+| --- | --- | --- |
+| 3 | Supplier and asset rules, no approval range | Identifies the missing approval level |
+| 4 | Section 1.2 adds the approval range | Requires an Active vendor, department director approval and separate registration |
+| 5 | Section 2.3 adds the relationship between approvals | Keeps the same three requirements |
+
+With the local sample indexed and a key configured, run the demonstration from
+the repository root. It uses FastAPI in process and makes **seven billable
+OpenAI requests** with the default retry setting. It checks each outgoing
+passage against the sample file before sending it.
+
+```bash
+HF_HUB_OFFLINE=1 uv run --locked --env-file .env python -m experiments.grounded_answers --live
+```
+
+The JSON output shows retrieval order, answers, citations, checks and endpoint
+latency. Token counts go to standard error. A failed check produces a nonzero
+exit code. Compare answer text with the [policy](data/processed/procurement_chunks.json)
+to assess meaning. The automated checks cover citation identity, section
+coverage, expected status, retrieval order and a numeric check for the unrelated
+vacation question.
 
 ## Tests
 
@@ -146,7 +178,7 @@ CONTEXTLEDGER_LIVE=1 HF_HUB_OFFLINE=1 \
 
 ## Roadmap
 
-- [ ] Check claim support and evaluate when to abstain on partial or unrelated evidence.
+- [ ] Evaluate individual claims against independently reviewed examples.
 - [ ] Evaluate retrieval accuracy, answer quality, and citation support across more policies.
 - [ ] Support document uploads, updates, and version history across multiple policies.
 - [ ] Combine keyword and vector search and evaluate reranking.

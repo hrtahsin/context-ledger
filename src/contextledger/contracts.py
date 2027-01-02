@@ -6,6 +6,8 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from .search import SearchHit
 
+type AnswerStatus = Literal["answered", "insufficient_evidence"]
+
 
 class SearchRequest(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
@@ -41,7 +43,7 @@ class Citation(CitationKey):
 class _Answer[Reference](BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid", str_strip_whitespace=True)
 
-    status: Literal["answered", "insufficient_evidence"]
+    status: AnswerStatus
     answer: str = Field(min_length=1)
     citations: tuple[Reference, ...]
 
